@@ -1,69 +1,47 @@
+import os
 import gradio as gr
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from google import genai
 
-MODEL_NAME = "Qwen/Qwen3-0.6B"
+client = genai.Client()
 
-print("Loading our AI...")
-
-tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-
-model = AutoModelForCausalLM.from_pretrained(
-    MODEL_NAME,
-    torch_dtype=torch.float32
-)
-
-model.eval()
-
-print("Our AI is ready!")
+MODEL = "gemini-3.8-flash"
 
 
 def chat(message, history):
-    messages = []
+    conversation = []
 
-    for item in history:
-        messages.append({
-            "role": item["role"],
-            "content": item["content"]
-        })
+    for turn in history:
+        role = "User" if turn["role"] == "user" else "AI"
+        conversation.append(f"{role}: {turn['content']}")
 
-    messages.append({
-        "role": "user",
-        "content": message
-    })
+    conversation.append(f"User: {message}")
 
-    prompt = tokenizer.apply_chat_template(
-        messages,
-        tokenize=False,
-        add_generation_prompt=True,
-        enable_thinking=False
-    )
+    prompt = "\n".join(conversation)
+    prompt += "\nAI:"
 
-    inputs = tokenizer(prompt, return_tensors="pt")
-
-    with torch.no_grad():
-        output = model.generate(
-            **inputs,
-            max_new_tokens=300,
-            do_sample=True,
-            temperature=0.7
+    try:
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=prompt
         )
+        return response.text or "I couldn't generate an answer."
 
-    new_tokens = output[0][inputs["input_ids"].shape[1]:]
-
-    answer = tokenizer.decode(
-        new_tokens,
-        skip_special_tokens=True
-    )
-
-    return answer
+    except Exception:
+        return "Sorry, something went wrong. Please try again."
 
 
 demo = gr.ChatInterface(
     fn=chat,
-    title="Your Own AI",
-    description="A little AI project built from scratch. Ask me anything!",
-    examples=["Who are you?", "Tell me a joke.", "Explain artificial intelligence."]
+    title="Your Own AI Chat",
+    description="Ask me anything. Let's see what we can figure out.",
+    examples=[
+        "Who are you?",
+        "Tell me a joke.",
+        "Explain artificial intelligence."
+    ]
 )
 
-demo.launch()
+demo.launch(
+    server_name="0.0.0.0",
+    server_port=int(os.environ.get("PORT", 7860))
+)
