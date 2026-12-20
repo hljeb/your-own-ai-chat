@@ -1,3 +1,2 @@
 gradio
-transformers>=4.51.0
-torch
+google-genai
