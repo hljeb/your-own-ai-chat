@@ -1,1 +1,9 @@
-# your-own-ai-chat
+---
+title: Your Own AI Chat
+emoji: 
+colorFrom: blue
+colorTo: purple
+sdk: gradio
+app_file: app.py
+pinned: false
+---
